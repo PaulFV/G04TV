@@ -894,6 +894,17 @@
     , 'Pause': 'Pause'
     , 'Bild antippen': 'Tap the picture'
     , 'Pause / weiter': 'Pause / resume'
+    // Favoriten bearbeiten und mehrere löschen
+    , 'Bearbeiten': 'Edit'
+    , 'ausgewählt': 'selected'
+    , 'Sender antippen zum Auswählen': 'Tap channels to select'
+    , 'Keine': 'None'
+    , 'Favoriten löschen': 'Delete favorites'
+    , 'Favoriten gelöscht': 'Favorites deleted'
+    , 'Sender entfernt.': 'channels removed.'
+    , '1 Sender wird aus den Favoriten entfernt.': '1 channel will be removed from favorites.'
+    , 'Sender werden aus den Favoriten entfernt.': 'channels will be removed from favorites.'
+    , 'Die Sender selbst und deine Playlisten bleiben.': 'The channels themselves and your playlists stay.'
   };
 
 

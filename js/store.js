@@ -348,6 +348,17 @@
     commit('recent');
   }
 
+  /** Entfernt mehrere Favoriten auf einmal (Liste von Adressen). */
+  function removeFavorites(urls) {
+    if (!urls || !urls.length) return 0;
+    var before = state.favorites.length;
+    state.favorites = state.favorites.filter(function (f) {
+      return !urls.some(function (u) { return G.m3u.sameSource(f.url, u); });
+    });
+    if (state.favorites.length !== before) commit('favorites');
+    return before - state.favorites.length;
+  }
+
   function clearRecent() {
     state.recent = [];
     state.last = null;
@@ -534,6 +545,7 @@
 
     pushRecent: pushRecent,
     clearRecent: clearRecent,
+    removeFavorites: removeFavorites,
 
     setSetting: setSetting,
     hiddenGroups: hiddenGroups, groupHidden: groupHidden, setGroupHidden: setGroupHidden, showAllGroups: showAllGroups,
