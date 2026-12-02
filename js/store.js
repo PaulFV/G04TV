@@ -252,11 +252,48 @@
     commit('playlists');
   }
 
+  /**
+   * Löscht eine Playlist - samt ihrer Favoriten und Verlaufseinträge,
+   * damit keine toten Sender zurückbleiben. Gibt zurück, wie viele
+   * Favoriten dabei entfernt wurden.
+   */
   async function removePlaylist(id) {
+    // Sender der Liste merken, bevor sie weg ist: so werden auch Favoriten
+    // ohne (oder mit veralteter) Listen-Zuordnung erkannt.
+    var urls = {};
+    try {
+      var list = G.library ? await G.library.channelsOf(id) : [];
+      (list || []).forEach(function (c) { var k = favKey(c.url); if (k) urls[k] = true; });
+    } catch (e) { /* ohne Senderliste nur nach Zuordnung */ }
+
     state.playlists = state.playlists.filter(function (p) { return p.id !== id; });
     if (state.activeId === id) state.activeId = state.playlists.length ? state.playlists[0].id : null;
+
+    var ids = state.playlists.map(function (p) { return p.id; });
+    function gone(c) {
+      if (!c) return false;
+      if (c.pl === id) return true;
+      var known = c.pl && ids.indexOf(c.pl) >= 0;
+      return !known && !!urls[favKey(c.url)];
+    }
+    var before = state.favorites.length;
+    state.favorites = state.favorites.filter(function (f) { return !gone(f); });
+    var removed = before - state.favorites.length;
+    state.recent = state.recent.filter(function (r) { return !gone(r); });
+    if (gone(state.last)) state.last = null;
+
     await G.db.del(id);
     commit('playlists');
+    if (removed) commit('favorites');
+    commit('recent');
+    return removed;
+  }
+
+  function favKey(url) { return String(url || '').trim().toLowerCase(); }
+
+  /** Wie viele Favoriten stammen aus dieser Playlist (nur nach Zuordnung). */
+  function favoritesOf(id) {
+    return state.favorites.filter(function (f) { return f.pl === id; }).length;
   }
 
   function setActive(id) {
@@ -546,6 +583,7 @@
     pushRecent: pushRecent,
     clearRecent: clearRecent,
     removeFavorites: removeFavorites,
+    favoritesOf: favoritesOf,
 
     setSetting: setSetting,
     hiddenGroups: hiddenGroups, groupHidden: groupHidden, setGroupHidden: setGroupHidden, showAllGroups: showAllGroups,

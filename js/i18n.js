@@ -532,7 +532,7 @@
     , 'Alternativ kannst du die M3U-Datei speichern und über ': 'Alternatively, save the M3U file and import it via '
     , ' importieren. Für Quellen ohne Browserfreigabe kann ein eigener Vermittler in den Einstellungen helfen.': '. For sources without browser access, your own proxy in Settings can help.'
     , ' wird mit allen ': ' will be removed with all '
-    , ' Sendern entfernt. Favoriten aus dieser Liste bleiben bestehen.': ' channels. Favorites from this list are kept.'
+    , ' Sendern entfernt. Favoriten und Verlauf aus dieser Liste werden ebenfalls gelöscht.': ' channels. Favorites and history from this list are deleted too.'
     , 'oder': 'or'
     , ' holt die Playlist stellvertretend — er sieht dabei die vollständige Adresse ': ' fetches the playlist on your behalf — it can see the full URL '
     , 'Wiedergabe, Darstellung und lokale Daten verwalten.': 'Manage playback, appearance and local data.'
