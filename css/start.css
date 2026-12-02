@@ -655,16 +655,20 @@ body[data-view="start"] .topbar{background:var(--bg-0)}
 @media (max-width:620px){ .start-now__back{max-width:110px;margin-left:6px} }
 
 /* ---------- Vereinfachte Kacheln: kleiner Stern (Favorit) und kleines Schloss (gesperrt) ---------- */
-.ch-tile.is-fav::after,.ch-tile.is-locked::before{content:"";position:absolute;width:15px;height:15px;background-size:contain;background-repeat:no-repeat;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-.ch-tile.is-fav::after{top:7px;right:7px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23FFC93C%22%20stroke%3D%22rgba%280%2C0%2C0%2C.35%29%22%20stroke-width%3D%221%22%20d%3D%22M12%202.8l2.8%205.8%206.3.9-4.6%204.4%201.1%206.3L12%2017.2l-5.6%203%201.1-6.3L2.9%209.5l6.3-.9z%22/%3E%3C/svg%3E")}
+.ch-tile.is-locked::before{content:"";position:absolute;width:15px;height:15px;background-size:contain;background-repeat:no-repeat;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .ch-tile.is-locked::before{top:7px;left:7px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%224.5%22%20y%3D%2210.5%22%20width%3D%2215%22%20height%3D%2210.5%22%20rx%3D%222.4%22%20fill%3D%22%23FF4D4F%22/%3E%3Cpath%20d%3D%22M8%2010.5V8a4%204%200%20018%200v2.5%22%20fill%3D%22none%22%20stroke%3D%22%23FF4D4F%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E")}
-.start-shelf.is-list .ch-tile.is-fav::after{top:50%;right:12px;transform:translateY(-50%)}
 .start-shelf.is-list .ch-tile.is-locked::before{top:5px;left:5px;width:13px;height:13px}
-[data-theme="light"] .ch-tile.is-fav::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23E0A100%22%20stroke%3D%22rgba%280%2C0%2C0%2C.35%29%22%20stroke-width%3D%221%22%20d%3D%22M12%202.8l2.8%205.8%206.3.9-4.6%204.4%201.1%206.3L12%2017.2l-5.6%203%201.1-6.3L2.9%209.5l6.3-.9z%22/%3E%3C/svg%3E");filter:none}
 [data-theme="light"] .ch-tile.is-locked::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%224.5%22%20y%3D%2210.5%22%20width%3D%2215%22%20height%3D%2210.5%22%20rx%3D%222.4%22%20fill%3D%22%23D92D20%22/%3E%3Cpath%20d%3D%22M8%2010.5V8a4%204%200%20018%200v2.5%22%20fill%3D%22none%22%20stroke%3D%22%23D92D20%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");filter:none}
 .ch-tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.start-shelf.is-list .ch-tile{grid-template-columns:52px minmax(0,1fr) 20px}
-@media (max-width:620px){ .start-shelf.is-list .ch-tile{grid-template-columns:46px minmax(0,1fr) 16px} }
+/* Liste: Spalte für den antippbaren Stern (das Schloss ist nur noch ein kleines Zeichen) */
+.start-shelf.is-list .ch-tile,.start-shelf.is-list.has-lock .ch-tile{grid-template-columns:52px minmax(0,1fr) 34px}
+.start-shelf.is-list .ch-tile--ord,.start-shelf.is-list.has-lock .ch-tile--ord{grid-template-columns:52px minmax(0,1fr) 34px auto}
+.start-shelf.is-list.has-lock .ch-tile__fav{grid-column:3}
+.start-shelf.is-list.has-lock .ch-tile__mv{grid-column:4}
+@media (max-width:620px){
+  .start-shelf.is-list .ch-tile,.start-shelf.is-list.has-lock .ch-tile{grid-template-columns:46px minmax(0,1fr) 30px}
+  .start-shelf.is-list .ch-tile--ord,.start-shelf.is-list.has-lock .ch-tile--ord{grid-template-columns:46px minmax(0,1fr) 30px auto}
+}
 .start-shelf__cat{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
 /* Playlist als schmale Zeile */
@@ -720,3 +724,30 @@ body.no-motion .start-sport,body.no-motion .start-sport__dot{animation:none !imp
 .sport-ev__head span{color:var(--tx-2);font-variant-numeric:tabular-nums;padding-right:8px}
 .sport-ev p{margin:2px 0 8px;font-size:13px;color:var(--tx-2)}
 .sport-ev__ch{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- Favoriten bearbeiten: mehrere antippen und löschen ---------- */
+.ch-tile__sel{display:none}
+.start-shelf.is-editing .ch-tile__fav,.start-shelf.is-editing .ch-tile__mv{display:none}
+.start-shelf.is-editing .ch-tile__sel{
+  position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;z-index:3;
+  border:2px solid rgba(255,255,255,.7);background:rgba(6,10,16,.55);color:transparent;pointer-events:none;
+}
+.start-shelf.is-editing .ch-tile.is-sel{border-color:var(--danger);box-shadow:0 0 0 2px rgba(255,92,122,.35) inset}
+.start-shelf.is-editing .ch-tile.is-sel .ch-tile__sel{background:var(--danger);border-color:var(--danger);color:#fff}
+.start-shelf.is-editing .ch-tile:hover{transform:none}
+.start-shelf.is-list.is-editing .ch-tile__sel{position:static;grid-column:3;grid-row:1 / span 2;justify-self:center}
+.fav-edit{
+  position:relative;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+  margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px solid var(--glass-br);background:var(--bg-1,rgba(14,20,30,.92));
+}
+.fav-edit__n{flex:1 1 auto;min-width:0;font-size:13px;font-weight:650;color:var(--tx-1)}
+.fav-edit .btn{flex:none}
+.fav-edit .btn:disabled{opacity:.4;cursor:default}
+.fav-edit__n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:620px){
+  .fav-edit{padding:6px 8px;gap:5px}
+  .fav-edit__n{font-size:12.5px}
+  .fav-edit .btn{padding:0 10px}
+}
+[data-theme="light"] .start-shelf.is-editing .ch-tile__sel{border-color:rgba(16,44,66,.35);background:rgba(255,255,255,.9)}
+[data-theme="light"] .start-shelf.is-editing .ch-tile.is-sel .ch-tile__sel{background:var(--danger);border-color:var(--danger);color:#fff}

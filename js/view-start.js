@@ -33,6 +33,10 @@
       u.logoHtml(c, 'ch-tile__logo') +
       '<span class="ch-tile__name">' + u.esc(c.name) + '</span>' +
       epgLine(c, sub) +
+      '<span class="ch-tile__sel" aria-hidden="true">' + u.icon('check', 14) + '</span>' +
+      '<button class="ch-tile__fav' + (fav ? ' is-on' : '') + '" type="button" data-fav="' + u.esc(c.url) + '" ' +
+        'aria-label="' + (fav ? 'Favorit entfernen' : 'Als Favorit merken') + '" title="Favorit">' +
+        u.icon(fav ? 'starFill' : 'star', 15) + '</button>' +
     '</div>';
   }
 
@@ -84,7 +88,14 @@
       if (!c) return;
       var locked = withLock && L.isLocked(c);
       t.classList.toggle('is-locked', !!locked);
-      t.classList.toggle('is-fav', G.store.isFavorite(c.url));
+      var isFav = G.store.isFavorite(c.url);
+      t.classList.toggle('is-fav', isFav);
+      var fb = t.querySelector('.ch-tile__fav');
+      if (fb && fb.classList.contains('is-on') !== isFav) {
+        fb.classList.toggle('is-on', isFav);
+        fb.innerHTML = u.icon(isFav ? 'starFill' : 'star', 15);
+        fb.setAttribute('aria-label', isFav ? 'Favorit entfernen' : 'Als Favorit merken');
+      }
       t.classList.toggle('is-open', !!locked && L.isOpen());
       var b = t.querySelector('.ch-tile__lock');
       if (withLock) {
@@ -393,7 +404,8 @@
   var allPool = null;          // Sender der aktiven Playlist (geladen)
   var allPoolId = null;        // ... fuer welche Playlist
   var allQuery = '';
-  var listQuery = { fav: '', recent: '' };   // Suche in Favoriten und Verlauf
+  var listQuery = { fav: '', recent: '' };
+  var favEdit = false, favSel = {};          // Favoriten bearbeiten: Auswahl zum Löschen   // Suche in Favoriten und Verlauf
   var FAVPL_KEY = 'g04tv.favPlaylist';
   var favPl = '*';                           // Favoriten: '*' = alle Playlisten, sonst Kennung
   try { favPl = localStorage.getItem(FAVPL_KEY) || '*'; } catch (e) { /* optional */ }
@@ -564,7 +576,7 @@
     if (!list.length) return '<p class="start-shelf__empty">' + tr('Nichts gefunden') + '</p>';
 
     // Die Pfeile gelten für die ganze Liste - in einer Suche oder Auswahl wären sie irreführend.
-    var ordered = tab === 'fav' && !q && pl === '*';
+    var ordered = tab === 'fav' && !q && pl === '*' && !favEdit;
     return '<div class="start-shelf__grid">' +
       list.map(function (c, i) {
         return tile(c, playing && G.m3u.sameSource(playing.url, c.url), tab === 'recent' ? u.relTime(c.at) : '',
@@ -588,13 +600,54 @@
           'placeholder="Suchen …" value="' + u.esc(listQuery[tab]) + '"></div>' +
       '</div>' +
       (tab === 'fav' ? favChips() : '') +
+      (tab === 'fav' && favEdit ? editBar() : '') +
       '<div id="stListBody">' + listItems(tab) + '</div>' +
       (tab === 'recent'
         ? '<div class="start-shelf__foot"><button class="btn btn--sm btn--ghost" id="stClearRecent">' + u.icon('trash', 14) + ' Verlauf leeren</button></div>'
         : '<div class="start-shelf__foot">' +
             '<button class="btn btn--sm btn--ghost" data-fav-share type="button">' + u.icon('share', 14) + ' Teilen</button>' +
             '<button class="btn btn--sm btn--ghost" data-fav-export type="button">' + u.icon('download', 14) + ' Als M3U</button>' +
+            '<button class="btn btn--sm btn--ghost" id="stFavEdit" type="button">' + u.icon('edit', 14) + ' Bearbeiten</button>' +
           '</div>');
+  }
+
+  /** Leiste beim Bearbeiten: Anzahl, Alle wählen, Löschen, Fertig */
+  function editBar() {
+    var n = Object.keys(favSel).length;
+    return '<div class="fav-edit" id="stFavBar">' +
+        '<span class="fav-edit__n" id="stFavN">' + (n ? n + ' ' + tr('ausgewählt') : tr('Sender antippen zum Auswählen')) + '</span>' +
+        '<button class="btn btn--sm btn--ghost" id="stFavAll" type="button">' + tr('Alle') + '</button>' +
+        '<button class="btn btn--sm btn--danger" id="stFavDel" type="button"' + (n ? '' : ' disabled') + '>' + u.icon('trash', 14) + ' ' + tr('Löschen') + '</button>' +
+        '<button class="btn btn--sm" id="stFavDone" type="button">' + tr('Fertig') + '</button>' +
+      '</div>';
+  }
+
+  /** Favoriten, die gerade zu sehen sind (Playlist-Auswahl und Suche beachtet) */
+  function visibleFavs() {
+    return u.$$('#stListBody .ch-tile[data-play]').map(function (t) { return t.getAttribute('data-play'); });
+  }
+
+  /** Auswahl auf die Kacheln und in die Leiste übertragen */
+  function paintSel() {
+    var shelf = u.$('#stShelf');
+    if (!shelf) return;
+    var on = favEdit && currentTab() === 'fav';
+    shelf.classList.toggle('is-editing', on);
+    u.$$('.ch-tile[data-play]', shelf).forEach(function (t) {
+      var sel = on && !!favSel[t.getAttribute('data-play')];
+      t.classList.toggle('is-sel', sel);
+      t.setAttribute('aria-pressed', on ? String(sel) : '');
+      if (!on) t.removeAttribute('aria-pressed');
+    });
+    var n = Object.keys(favSel).length;
+    var nEl = u.$('#stFavN'); if (nEl) nEl.textContent = n ? n + ' ' + tr('ausgewählt') : tr('Sender antippen zum Auswählen');
+    var del = u.$('#stFavDel'); if (del) del.disabled = !n;
+    var all = u.$('#stFavAll');
+    if (all) {
+      var vis = visibleFavs();
+      var every = vis.length && vis.every(function (k) { return favSel[k]; });
+      all.textContent = every ? tr('Keine') : tr('Alle');
+    }
   }
 
   /** Suche und - bei mehreren Playlisten - Auswahl der Playlist */
@@ -1219,11 +1272,18 @@
     // Langes Drücken: Sender- bzw. Kategorie-Menü
     u.onLongPress(host, '.ch-tile[data-play], .start-shelf__cat', function (el) {
       if (el.classList.contains('start-shelf__cat')) { categoryMenu(el.getAttribute('data-cat')); return; }
+      if (favEdit && currentTab() === 'fav') return;
       channelMenu(findChannel(el.getAttribute('data-play')));
     });
 
     u.on(host, 'click', '[data-play]', function (e, t) {
       if (e.target.closest('[data-fav], [data-lock], [data-mv]')) return;
+      if (favEdit && currentTab() === 'fav') {
+        var k = t.getAttribute('data-play');
+        if (favSel[k]) delete favSel[k]; else favSel[k] = true;
+        paintSel();
+        return;
+      }
       var c = findChannel(t.getAttribute('data-play'));
       if (!c) return;
       // Das Bild klebt oben - die Liste bleibt, wo sie ist.
@@ -1411,6 +1471,7 @@
       listQuery[tab] = listSearch.value.trim();
       var body = u.$('#stListBody');
       if (body) body.innerHTML = listItems(tab);
+      paintSel();
     }, 150));
 
     // Oben der kleine Knopf, unten unter der Liste der beschriftete - beide sichern
@@ -1426,6 +1487,42 @@
         ok ? favs.length + ' Sender als M3U gespeichert.' : 'Der Browser hat den Download verhindert.',
         ok ? 'ok' : 'warn');
     }; });
+
+    // Favoriten bearbeiten: mehrere antippen und zusammen löschen
+    if (currentTab() !== 'fav') { favEdit = false; favSel = {}; }
+    var favEditBtn = u.$('#stFavEdit');
+    if (favEditBtn) {
+      favEditBtn.hidden = favEdit;
+      favEditBtn.onclick = function () { favEdit = true; favSel = {}; paintShelf(); };
+    }
+    var favDone = u.$('#stFavDone');
+    if (favDone) favDone.onclick = function () { favEdit = false; favSel = {}; paintShelf(); };
+    var favAll = u.$('#stFavAll');
+    if (favAll) favAll.onclick = function () {
+      var vis = visibleFavs();
+      var every = vis.length && vis.every(function (k) { return favSel[k]; });
+      vis.forEach(function (k) { if (every) delete favSel[k]; else favSel[k] = true; });
+      paintSel();
+    };
+    var favDel = u.$('#stFavDel');
+    if (favDel) favDel.onclick = async function () {
+      var urls = Object.keys(favSel);
+      if (!urls.length) return;
+      var ok = await u.confirmSheet({
+        title: tr('Favoriten löschen'),
+        body: (urls.length === 1 ? tr('1 Sender wird aus den Favoriten entfernt.') : urls.length + ' ' + tr('Sender werden aus den Favoriten entfernt.')) +
+          ' ' + tr('Die Sender selbst und deine Playlisten bleiben.'),
+        ok: tr('Löschen')
+      });
+      if (!ok) return;
+      G.store.removeFavorites(urls);
+      favSel = {};
+      if (!G.store.state.favorites.length) favEdit = false;
+      paintShelf();
+      paintNow();
+      u.toast(tr('Favoriten gelöscht'), urls.length + ' ' + tr('Sender entfernt.'), 'ok', 1800);
+    };
+    paintSel();
 
     var clear = u.$('#stClearRecent');
     if (clear) clear.onclick = async function () {

@@ -426,14 +426,14 @@
       var sure = await u.confirmSheet({
         title: 'Playlist löschen',
         body: '<b>' + u.esc(p.name) + '</b> wird mit allen ' + u.fmtInt(p.count) +
-              ' Sendern entfernt. Favoriten aus dieser Liste bleiben bestehen.',
+              ' Sendern entfernt. Favoriten und Verlauf aus dieser Liste werden ebenfalls gelöscht.',
         ok: 'Löschen'
       });
       if (!sure) return;
+      var favGone = await G.store.removePlaylist(id);
       G.library.forget(id);
-      await G.store.removePlaylist(id);
       G.app.rerender();
-      u.toast('Gelöscht', p.name, 'ok');
+      u.toast('Gelöscht', p.name + (favGone ? ' · ' + favGone + ' ' + 'Favoriten entfernt' : ''), 'ok');
     }
   }
 
